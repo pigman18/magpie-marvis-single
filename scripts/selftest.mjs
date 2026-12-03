@@ -13,8 +13,15 @@ console.log('hooks:', Object.keys(hooks))
 
 const cfg = { provider: {} }
 await hooks.config(cfg)
-const prov = cfg.provider.marvis
+// 不要写死 'marvis'：provider id 是可改的（见 src/config.mjs），用插件导出的那个
+const prov = cfg.provider[mod._internal.PROVIDER]
+if (!prov) {
+  throw new Error(
+    `config 钩子没有注册 provider '${mod._internal.PROVIDER}'，实际注册了：${Object.keys(cfg.provider).join(', ') || '(无)'}`,
+  )
+}
 console.log('provider:', prov.name, '| npm:', prov.npm, '| api:', prov.api)
+console.log('maxAccounts:', hooks.auth.maxAccounts, '| maxConcurrency:', hooks.auth.maxConcurrency)
 console.log('models:', Object.keys(prov.models).join(', '))
 
 const method = hooks.auth.methods[0]

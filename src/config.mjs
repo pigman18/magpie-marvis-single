@@ -3,7 +3,16 @@
 // ⚠ 这里的 key 就是上游槽位名，网关把请求 body.model 填成它，
 //    我们再把它写进 busInfo 的 model= 段，两边必须一致。
 
-export const PROVIDER = 'marvis'
+// ⚠ provider id 必须与多账号版 magpie-marvis 的 'marvis' 区分开。
+//
+// magpie 按 provider id 存取账号（plugin-auth.json 的键就是 id / id#xxxxxx），
+// 两个插件用同一个 id 就会共用同一份账号存储：装了本插件后，多账号版留下的
+// QQ·xxx / 微信·xxx 会全部出现在账号列表里，本插件「只复用本机客户端登录态」
+// 的前提就被破坏了 —— 那些账号带着各自的 token，会被当成可选账号去发请求。
+//
+// 改成一个本插件专用的 id 后，两边账号互不可见；旧账号仍留在 'marvis' 下，
+// 想彻底清掉就在 magpie 里删掉那个 provider，或手动清 plugin-auth.json。
+export const PROVIDER = 'marvis-single'
 export const PROVIDER_NAME = '腾讯 Marvis（单账号）'
 export const BASE = 'https://yybadaccess.3g.qq.com'
 export const BASE_V1 = `${BASE}/v1`

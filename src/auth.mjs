@@ -54,6 +54,19 @@ export function authHooks(_input, _options = {}) {
     icon: ICON,
     maxConcurrency: Number(process.env.MARVIS_MAX_CONCURRENCY ?? 1) || 1,
 
+    // 本插件只支持单账号：本机一个 qimei36，也只能有一个客户端登录态。
+    //
+    // magpie 的语义（二进制里的注释，atOnceOf/declared）：
+    //   「the auth hook's maxAccounts, else package.json's magpie.maxAccounts.
+    //     The user's setting on the provider goes over it.」
+    //   即：声明后 magpie 只让这么多个账号**同时接请求**，多出来的进储备。
+    //   必须是 1..1000 的整数，0/负数/非整数会被当成「没声明」。
+    //
+    // 为什么不用它来「删掉」已有账号：maxAccounts 只限制同时接请求的数量，
+    // 不会移除已经存在的账号行。所以真正的隔离靠 PROVIDER 换 id（见 config.mjs），
+    // 这里再加一道保险，防止用户以后在本插件下又点出第二个账号。
+    maxAccounts: 1,
+
     methods: [
       {
         type: 'oauth',
