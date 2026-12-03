@@ -47,10 +47,12 @@ magpie plugin                   # marvis (腾讯 Marvis（单账号）, 7 models
 
 ## 额度与图标
 
-- `auth.usage` 读 `POST /v3/marvis_get_wallet`（只读），卡片显示「令牌用量 / 可用 / 共」，按北京时间每天 0 点重置。
-  读不到时只显示错误文案，不影响对话。
-- 图标是内联的 `data:image/svg+xml;base64,…`：`package.json` 的 `magpie.icon` 与 `src/auth.mjs` 的
-  `auth.icon` 同一份（`src/icon.mjs` 从 `assets/icon.svg` 生成，两处内容必须一致）。
+- `auth.usage` 与 magpie-marvis 的实现一致：读 `POST /v3/marvis_get_wallet`（只读），
+  用 `src/quota.mjs` 的构造器生成窗口（`令牌用量` 数量型 + `冻结中` 文本型），
+  卡片显示「X 可用 / 共 Y」，按北京时间每天 0 点重置。读不到时只显示错误文案，不影响对话。
+- 图标沿用 magpie-marvis 的图标（PNG）：`assets/icon.png` 是源文件，
+  `src/icon.mjs` 里是同一份 base64 data URI，`package.json` 的 `magpie.icon` 与之相同。
+  三处必须一致。
 - 从**文件夹**安装时，magpie 会在账号行标一个「开发」角标，表示这是本地开发安装；发布到 npm、
   或从 git 地址安装后不再显示。
 

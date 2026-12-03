@@ -9,6 +9,7 @@
 import { resolveAccount, getAccount, refreshAccount } from './credentials.mjs'
 import { marvisHeaders, businessHeaders } from './protocol.mjs'
 import { BASE, BASE_V1, DEFAULT_MODEL, MODELS, PROVIDER } from './config.mjs'
+import { usage as buildUsage, usageWindow } from './quota.mjs'
 import { ICON } from './icon.mjs'
 
 const WALLET_URL = `${BASE}/v3/marvis_get_wallet`
@@ -146,8 +147,9 @@ export function authHooks(_input, _options = {}) {
       },
     }),
 
-    // 额度：Marvis 的令牌钱包（/v3/marvis_get_wallet）
-    // ⚠ 契约：plan 是套餐名，windows 才是用量；诊断信息不要塞进 plan
+    // 额度：Marvis 令牌钱包（/v3/marvis_get_wallet）—— 与 magpie-marvis 的实现一致
+    // 窗口一律交给 quota.mjs 的构造器：它会拦下「缺 used / textOnly 带 amount / 非 ISO 时间」
+    // 这类不会抛错、却会让卡片显示「剩余额度未知」的写法。
     usage: async (getAuth) => {
       const auth = await getAuth()
       const meta = auth?.metadata ?? {}
@@ -170,10 +172,11 @@ export function authHooks(_input, _options = {}) {
           signal: AbortSignal.timeout(15_000),
         })
         const text = await res.text()
-        if (!res.ok) throw new Error(`HTTP ${res.status}：${text.slice(0, 160)}`)
+        if (!res.ok) throw new Error(`HTTP ${res.status}：${text.slice(0, 200)}`)
         wallet = JSON.parse(text)?.data
-        if (!wallet) throw new Error(`返回体没有 data：${text.slice(0, 160)}`)
+        if (!wallet) throw new Error(`返回体没有 data：${text.slice(0, 200)}`)
       } catch (err) {
+        // 读取失败不要把整次判死：返回空窗口 + error，magpie 会保留旧值
         return { error: `读取令牌钱包失败：${err?.message ?? err}`, windows: [] }
       }
 
@@ -182,20 +185,24 @@ export function authHooks(_input, _options = {}) {
       const avail = Number(wallet.avail_tokens ?? Math.max(0, total - used))
       const frozen = Number(wallet.frozen_tokens ?? 0)
 
-      const windows = [
-        {
-          name: '令牌用量',
-          amount: used,
-          limit: total,
-          unit: 'tokens',
-          resetsAt: nextResetAt(),
-          display: `${fmt(avail)} 可用 / 共 ${fmt(total)}`,
-        },
-      ]
-      if (frozen > 0) {
-        windows.push({ name: '冻结中', display: `冻结 ${fmt(frozen)}`, aside: true })
-      }
-      return { plan: 'Marvis 令牌', windows }
+      return buildUsage({
+        plan: 'Marvis 令牌',
+        windows: [
+          // 主窗口：数量型（amount + limit）。路由排序读的就是它。
+          usageWindow({
+            name: '令牌用量',
+            amount: used,
+            limit: total,
+            unit: 'tokens',
+            resetsAt: nextResetAt(),
+            display: `${fmt(avail)} 可用 / 共 ${fmt(total)}`,
+          }),
+          // 冻结额度单独一条，只上卡片（不影响路由）
+          ...(frozen > 0
+            ? [usageWindow({ name: '冻结中', textOnly: true, display: `冻结 ${fmt(frozen)}` })]
+            : []),
+        ],
+      })
     },
   }
 }
