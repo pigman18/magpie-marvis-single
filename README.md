@@ -27,16 +27,39 @@ magpie plugin login marvis      # 选「从本机 Marvis 读取登录态」
 magpie plugin                   # marvis (腾讯 Marvis（单账号）, 7 models) signed in
 ```
 
+## 预览
+
+magpie 的「供应商编辑器 → 账号 → 用量」卡片里会显示你的**账号行与令牌额度**：
+
+```
+腾讯 Marvis（单账号）          Marvis · 55C0…B0C1
+Deck: 腾讯 Marvis（单账号）
+  令牌 · 9,965,662 可用 / 共 10,000,000   [令牌用量]
+```
+
+（实际以 magpie 界面排版为准；图标与额度来自上一节的实现。）
+
 ## 配置项（环境变量）
 
 | 变量 | 作用 |
 |---|---|
-| `MARVIS_NATIVE_DIR` | 指定 `win32-native` 目录 |
+| `MARVIS_NATIVE_DIR` | 指定 `win32-native` 目录。默认插件按 `MARVIS_NATIVE_DIR` → 插件 `native/` → 客户端安装目录（取最高版本）的顺序找。**自定义安装/搬机器时用它**。 |
 | `MARVIS_QIMEI36` | 指定设备 qimei36（默认从客户端日志抠） |
 | `MARVIS_CLIENT_VERSION` | 覆盖写进 MarvisExt 的 clientVersion |
 | `MARVIS_MAX_CONCURRENCY` | 并发（默认 1；上游按账号限频，别调大） |
 
-调试用：`MARVIS_OPENID` / `MARVIS_ACCESS_TOKEN` / `MARVIS_GUID` / `MARVIS_REFRESH_TOKEN` 可完全绕过本机客户端。
+### MARVIS_NATIVE_DIR 是什么、什么时候要设
+
+`MARVIS_NATIVE_DIR` 指向 Marvis 客户端自带的 **`win32-native` 目录**，里面必须有四个文件：
+`beacon_napi.node` / `qimei.dll` / `beacon_sdk.dll` / `beacon_wrapper.dll`（四件一起才有用）。
+
+- **默认情况**：Marvis 装在 `C:\Program Files\Tencent\Marvis`（或本插件扫过的已知根目录），
+  会自动取 `<版本号最高>` 的 `Application\<版本>\win32-native`，**不用设**。
+- **自定义安装 / 搬到别的盘**：设
+  `MARVIS_NATIVE_DIR=D:\Marvis\Application\1.60.3700.78\win32-native`
+  指向那个具体目录（不要写成 `win32-native` 的上一级）。
+- **找不到时的报错**：插件会在登录/请求时说「找不到 Marvis 客户端自带的设备指纹组件（缺 …）」，把
+  该 `win32-native` 目录的值填进这个变量即可。
 
 ## 已知边界
 
@@ -55,4 +78,5 @@ magpie plugin                   # marvis (腾讯 Marvis（单账号）, 7 models
   三处必须一致。
 - 从**文件夹**安装时，magpie 会在账号行标一个「开发」角标，表示这是本地开发安装；发布到 npm、
   或从 git 地址安装后不再显示。
+
 
