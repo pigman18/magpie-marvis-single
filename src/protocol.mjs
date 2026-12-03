@@ -8,8 +8,9 @@
 //   · busInfo 七段，model= 用槽位名，与 body.model 一致
 //   · UA 用 Marvis agent 自己的 AsyncOpenAI/Python 2.32.0
 
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
 import { getUskey, qimei36Of, clientVersion } from './fingerprint.mjs'
+import { ACCESS_KEY, BUSINESS_ID } from './config.mjs'
 
 export const CLIENT_UA = 'AsyncOpenAI/Python 2.32.0'
 const SCENE = 'chat'
@@ -74,4 +75,32 @@ export async function marvisHeaders(account, { slot }) {
     'X-Device-GUID': account.guid,
     'Ual-Access-MarvisExt': ext,
   }
+}
+
+/** /v3 业务接口签名：md5(query + timestamp + accessKey + nonce) */
+export function ualSignature(query, timestamp, nonce) {
+  return createHash('md5').update(query + timestamp + ACCESS_KEY + nonce).digest('hex')
+}
+
+/**
+ * /v3/* 业务接口的请求头（额度、账号信息等只读接口用）。
+ * 与模型网关不同：这里要 UAL 签名。
+ */
+export function businessHeaders(account, { query, method = 'GET' }) {
+  const timestamp = String(Date.now())
+  const nonce = String(1000 + Math.floor(Math.random() * 9000))
+  const headers = {
+    Accept: '*/*',
+    'User-Agent': CLIENT_UA,
+    'Ual-Access-Businessid': BUSINESS_ID,
+    'Ual-Access-Timestamp': timestamp,
+    'Ual-Access-Nonce': nonce,
+    'Ual-Access-Signature': ualSignature(query, timestamp, nonce),
+    'Ual-Access-Guid': account.guid,
+    'Ual-Access-Access-Token': account.accessToken,
+    'Ual-Access-Login-Type': LOGIN_TYPE,
+    'Ual-Access-Openid': account.openid,
+  }
+  if (method !== 'GET') headers['Content-Type'] = 'application/json; charset=utf-8'
+  return headers
 }

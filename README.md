@@ -44,3 +44,13 @@ magpie plugin                   # marvis (腾讯 Marvis（单账号）, 7 models
 - 上游会校验 `uskey` 是否由设备现算、`scene`/`login-type`/`MarvisExt` 是否匹配；改这些字段前先读
   `src/protocol.mjs` 顶部注释。
 - 非官方插件，Marvis 接口随时可能变。
+
+## 额度与图标
+
+- `auth.usage` 读 `POST /v3/marvis_get_wallet`（只读），卡片显示「令牌用量 / 可用 / 共」，按北京时间每天 0 点重置。
+  读不到时只显示错误文案，不影响对话。
+- 图标是内联的 `data:image/svg+xml;base64,…`：`package.json` 的 `magpie.icon` 与 `src/auth.mjs` 的
+  `auth.icon` 同一份（`src/icon.mjs` 从 `assets/icon.svg` 生成，两处内容必须一致）。
+- 从**文件夹**安装时，magpie 会在账号行标一个「开发」角标，表示这是本地开发安装；发布到 npm、
+  或从 git 地址安装后不再显示。
+

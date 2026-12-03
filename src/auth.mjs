@@ -6,10 +6,23 @@
 //   loader(getAuth) 返回 { baseURL, fetch }，fetch 里给每个请求加 Marvis 头
 //   refresh(auth, provider) 返回**合并**语义的字段
 
-import { resolveAccount, getAccount, refreshAccount, CACHE_PATH } from './credentials.mjs'
-import { marvisHeaders } from './protocol.mjs'
-import { BASE_V1, DEFAULT_MODEL, MODELS, PROVIDER } from './config.mjs'
-import { fingerprintStatus } from './fingerprint.mjs'
+import { resolveAccount, getAccount, refreshAccount } from './credentials.mjs'
+import { marvisHeaders, businessHeaders } from './protocol.mjs'
+import { BASE, BASE_V1, DEFAULT_MODEL, MODELS, PROVIDER } from './config.mjs'
+import { ICON } from './icon.mjs'
+
+const WALLET_URL = `${BASE}/v3/marvis_get_wallet`
+
+const fmt = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-US') : '0')
+
+/** 令牌额度按北京时间每天 0 点重置；上游不返回重置时间，这里按规则推算 */
+function nextResetAt(now = new Date()) {
+  const CN = 8 * 3600_000
+  const cn = new Date(now.getTime() + CN)
+  const todayMidnightCn = Date.UTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate()) - CN
+  const next = now.getTime() < todayMidnightCn ? todayMidnightCn : todayMidnightCn + 86_400_000
+  return new Date(next).toISOString()
+}
 
 function maskOpenid(openid) {
   const s = String(openid ?? '')
@@ -33,11 +46,11 @@ function authOf(account) {
   }
 }
 
-const modelList = () => Object.keys(MODELS)
 
 export function authHooks(_input, _options = {}) {
   return {
     provider: PROVIDER,
+    icon: ICON,
     maxConcurrency: Number(process.env.MARVIS_MAX_CONCURRENCY ?? 1) || 1,
 
     methods: [
@@ -133,14 +146,56 @@ export function authHooks(_input, _options = {}) {
       },
     }),
 
-    // 诊断用：状态快照
-    usage: async () => {
-      const fp = fingerprintStatus()
-      return {
-        windows: [],
-        plan: fp.beacon ? `设备指纹就绪 · ${modelList().length} 个模型` : `设备指纹异常：${fp.beaconError}`,
-        extra: { credentialsPath: CACHE_PATH, nativeDir: fp.nativeDir },
+    // 额度：Marvis 的令牌钱包（/v3/marvis_get_wallet）
+    // ⚠ 契约：plan 是套餐名，windows 才是用量；诊断信息不要塞进 plan
+    usage: async (getAuth) => {
+      const auth = await getAuth()
+      const meta = auth?.metadata ?? {}
+      const account = {
+        openid: String(meta.openid ?? auth?.uid ?? ''),
+        accessToken: String(auth?.access ?? auth?.key ?? ''),
+        guid: String(meta.guid ?? ''),
       }
+      if (!account.openid || !account.accessToken) {
+        return { error: '尚未登录 Marvis', windows: [] }
+      }
+
+      let wallet
+      try {
+        const body = '{}'
+        const res = await fetch(WALLET_URL, {
+          method: 'POST',
+          headers: businessHeaders(account, { query: body, method: 'POST' }),
+          body,
+          signal: AbortSignal.timeout(15_000),
+        })
+        const text = await res.text()
+        if (!res.ok) throw new Error(`HTTP ${res.status}：${text.slice(0, 160)}`)
+        wallet = JSON.parse(text)?.data
+        if (!wallet) throw new Error(`返回体没有 data：${text.slice(0, 160)}`)
+      } catch (err) {
+        return { error: `读取令牌钱包失败：${err?.message ?? err}`, windows: [] }
+      }
+
+      const total = Number(wallet.total_tokens ?? 0)
+      const used = Number(wallet.used_tokens ?? 0)
+      const avail = Number(wallet.avail_tokens ?? Math.max(0, total - used))
+      const frozen = Number(wallet.frozen_tokens ?? 0)
+
+      const windows = [
+        {
+          name: '令牌用量',
+          amount: used,
+          limit: total,
+          unit: 'tokens',
+          resetsAt: nextResetAt(),
+          display: `${fmt(avail)} 可用 / 共 ${fmt(total)}`,
+        },
+      ]
+      if (frozen > 0) {
+        windows.push({ name: '冻结中', display: `冻结 ${fmt(frozen)}`, aside: true })
+      }
+      return { plan: 'Marvis 令牌', windows }
     },
   }
 }
