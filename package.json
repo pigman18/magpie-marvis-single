@@ -1,0 +1,35 @@
+{
+  "name": "magpie-marvis-single",
+  "version": "0.1.0",
+  "description": "magpie / OpenCode provider plugin for Tencent Marvis: reuses the Marvis client login already present on this machine (single account, no QR, no API key) and exposes DeepSeek V4.1 Flash / V4 Pro, Claude Sonnet 4.6 / Opus 4.6, GPT-5.4, Hunyuan Hy3 and HY-Vision.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "opencode",
+    "opencode-plugin",
+    "opencode-auth",
+    "provider",
+    "marvis",
+    "tencent"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "magpie": {
+    "name": "腾讯 Marvis（单账号）",
+    "summary": {
+      "en": "Tencent Marvis models via the local Marvis client login. Single account, no QR.",
+      "zh": "复用本机 Marvis 客户端登录态的腾讯 Marvis 模型，单账号、无需扫码。"
+    },
+    "maxConcurrency": 1
+  }
+}
