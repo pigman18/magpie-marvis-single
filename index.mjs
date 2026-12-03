@@ -9,11 +9,16 @@
 
 import { configHook } from './src/config.mjs'
 import { authHooks } from './src/auth.mjs'
+import { modelsHook } from './src/models.mjs'
 import { PROVIDER, MODELS } from './src/config.mjs'
 
 export const MarvisSinglePlugin = async (input, options) => ({
   config: configHook(),
   auth: authHooks(input, options),
+  provider: {
+    id: PROVIDER,
+    models: modelsHook(),
+  },
 })
 
 export const _internal = { PROVIDER, MODELS }
