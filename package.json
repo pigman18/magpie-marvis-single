@@ -1,7 +1,7 @@
 {
   "name": "magpie-marvis-single",
-  "version": "0.1.0",
-  "description": "Tencent Marvis as a single-account magpie provider (no QR, no API key): DeepSeek V4.1 Flash / V4 Pro, Claude Sonnet 4.6 / Opus 4.6, GPT-5.4, Hunyuan Hy3, HY-Vision.",
+  "version": "0.1.1",
+  "description": "[DEPRECATED / 已废弃，仅作技术参考] Single-account Tencent Marvis provider. Use pigman18/magpie-marvis (0.2.59) instead: it now includes this request shape and fingerprint logic.",
   "type": "module",
   "main": "./index.mjs",
   "exports": "./index.mjs",
@@ -27,8 +27,8 @@
   "magpie": {
     "name": "腾讯 Marvis（单账号）",
     "summary": {
-      "en": "Tencent Marvis as a single-account magpie provider: reuse the Marvis client already signed in on this PC (no QR, no API key) and use its DeepSeek V4.1 Flash / V4 Pro, Claude Sonnet 4.6 / Opus 4.6, GPT-5.4, Hunyuan Hy3 and HY-Vision models in DSH.",
-      "zh": "把本机已登录的腾讯 Marvis 客户端接到 DSH：单账号，无需扫码、无需 API Key。直接使用 DeepSeek V4.1 Flash / V4 Pro、Claude Sonnet 4.6 / Opus 4.6、GPT-5.4、混元 Hy3、HY-Vision 模型。"
+      "en": "[DEPRECATED — technical reference only] Use pigman18/magpie-marvis instead; it now includes this single-account request shape and fingerprint logic. Kept only to document the original implementation.",
+      "zh": "【已废弃，仅作技术参考】请改用 pigman18/magpie-marvis（0.2.59）：single 的请求形状与设备指纹逻辑已全部并入多账号版。本仓库仅用于记录原始实现。"
     },
     "maxConcurrency": 1,
     "maxAccounts": 1,
