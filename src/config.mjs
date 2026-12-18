@@ -28,14 +28,14 @@ export const MODELS = {
     limit: { context: 1000000, output: 32000 },
     reasoning: true,
     tool_call: true,
-    modalities: { input: ['text', 'image'] },
+    modalities: { input: ['text'] },
   },
   'deepseek-v4-pro-external': {
     name: 'DeepSeek V4 Pro',
     limit: { context: 256000, output: 64000 },
     reasoning: true,
     tool_call: true,
-    modalities: { input: ['text', 'image'] },
+    modalities: { input: ['text'] },
   },
   'claude-sonnet-4-6': {
     name: 'Claude Sonnet 4.6',
